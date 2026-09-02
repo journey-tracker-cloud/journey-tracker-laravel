@@ -7,7 +7,7 @@ namespace Jpeters8889\JourneyTrackerLaravel\DataObjects;
 final readonly class QueuedTagData
 {
     public function __construct(
-        public string $sessionId,
+        public string $visitId,
         public string $tag,
     ) {
         //
@@ -17,7 +17,7 @@ final readonly class QueuedTagData
     public function toArray(): array
     {
         return [
-            'session_id' => $this->sessionId,
+            'session_id' => $this->visitId,
             'tag' => $this->tag,
         ];
     }
