@@ -1,0 +1,10 @@
+{
+    "private": true,
+    "scripts": {
+        "build": "esbuild resources/js/tracker.js --minify-whitespace --minify-identifiers --target=es2017 --outfile=resources/dist/tracker.min.js",
+        "test": "node --test \"tests/Js/**/*.test.js\""
+    },
+    "devDependencies": {
+        "esbuild": "0.28.2"
+    }
+}

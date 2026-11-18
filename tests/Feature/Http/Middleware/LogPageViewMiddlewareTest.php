@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use JourneyTracker\JourneyTrackerLaravel\Http\Middleware\LogPageViewMiddleware;
 use JourneyTracker\JourneyTrackerLaravel\JourneyTracker;
+use JourneyTracker\JourneyTrackerLaravel\Support\TrackerScript;
 
 it('logs a page view carrying the full payload', function (): void {
     fakePageViewEndpoint();
@@ -304,7 +305,7 @@ it('tells the platform a confirmation is coming when the layout rendered the scr
     fakePageViewEndpoint();
 
     Route::middleware(['web', LogPageViewMiddleware::class])
-        ->get('/blog', fn (): string => app('journey-tracker')->heartbeatScript());
+        ->get('/blog', fn (): string => app(TrackerScript::class)->render());
 
     $this->get('/blog');
 
