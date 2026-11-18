@@ -6,8 +6,8 @@ namespace JourneyTracker\JourneyTrackerLaravel\Enums;
 
 enum IngestType: string
 {
-    case PAGE_VIEW = 'page_view';
-    case PAGE_VIEW_CONFIRMATION = 'page_view_confirmation';
-    case EVENT = 'event';
-    case TAG = 'tag';
+    case PageView = 'page_view';
+    case PageViewConfirmation = 'page_view_confirmation';
+    case Event = 'event';
+    case Tag = 'tag';
 }

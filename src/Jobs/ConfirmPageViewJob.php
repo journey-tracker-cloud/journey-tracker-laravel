@@ -26,6 +26,6 @@ class ConfirmPageViewJob implements ShouldQueue
 
     public function handle(): void
     {
-        $this->send(IngestType::PAGE_VIEW_CONFIRMATION, '/api/v1/page-view/confirm', $this->data->toArray());
+        $this->send(IngestType::PageViewConfirmation, '/api/v1/page-view/confirm', $this->data->toArray());
     }
 }

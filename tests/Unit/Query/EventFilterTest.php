@@ -10,7 +10,7 @@ it('returns an empty array when no fields are set', function (): void {
 });
 
 it('emits the enum string value when type is set via enum', function (): void {
-    $filter = new EventFilter()->type(EventType::CLICKED);
+    $filter = new EventFilter()->type(EventType::Clicked);
 
     expect($filter->toArray())->toBe(['type' => 'clicked']);
 });
@@ -34,7 +34,7 @@ it('emits parameters when set', function (): void {
 });
 
 it('only includes set fields in toArray output', function (): void {
-    $filter = new EventFilter()->type(EventType::TYPED)->identifier('email-input');
+    $filter = new EventFilter()->type(EventType::Typed)->identifier('email-input');
 
     expect($filter->toArray())->toBe(['type' => 'typed', 'identifier' => 'email-input'])
         ->and($filter->toArray())->not->toHaveKey('parameters');
@@ -43,7 +43,7 @@ it('only includes set fields in toArray output', function (): void {
 it('returns the same instance from each fluent method', function (): void {
     $filter = new EventFilter();
 
-    expect($filter->type(EventType::CLICKED))->toBe($filter)
+    expect($filter->type(EventType::Clicked))->toBe($filter)
         ->and($filter->identifier('btn'))->toBe($filter)
         ->and($filter->withParameters([]))->toBe($filter);
 });

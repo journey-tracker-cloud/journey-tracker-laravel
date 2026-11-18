@@ -27,7 +27,7 @@ class LogPageViewJob implements ShouldQueue
 
     public function handle(VisitKey $visitKey): void
     {
-        $threshold = $this->send(IngestType::PAGE_VIEW, '/api/v1/page-view', $this->data->toArray())
+        $threshold = $this->send(IngestType::PageView, '/api/v1/page-view', $this->data->toArray())
             ?->json('visit_threshold_minutes');
 
         if (is_int($threshold)) {

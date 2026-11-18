@@ -26,6 +26,6 @@ class LogPageEventJob implements ShouldQueue
 
     public function handle(): void
     {
-        $this->send(IngestType::EVENT, '/api/v1/event', $this->data->toArray());
+        $this->send(IngestType::Event, '/api/v1/event', $this->data->toArray());
     }
 }
