@@ -16,12 +16,6 @@ it('passes a token carrying a visit id and a path', function (): void {
     expect(validationFailures($this->rule, $token))->toBeEmpty();
 });
 
-it('still passes a token minted before the visit id rename', function (): void {
-    $token = $this->encrypter->encrypt(['session_id' => 'session-abc', 'path' => 'blog/my-post']);
-
-    expect(validationFailures($this->rule, $token))->toBeEmpty();
-});
-
 it('passes a token carrying extra keys alongside the required ones', function (): void {
     $token = $this->encrypter->encrypt(['visit_id' => 'visit-abc', 'path' => 'blog', 'extra' => true]);
 
@@ -66,7 +60,7 @@ it('fails a token missing a required key', function (array $payload): void {
 })->with([
     'no visit id' => [['path' => 'blog']],
     'no path' => [['visit_id' => 'visit-abc']],
-    'no path on a legacy token' => [['session_id' => 'session-abc']],
+    'only the old session id key' => [['session_id' => 'session-abc', 'path' => 'blog']],
     'neither' => [[]],
 ]);
 
@@ -74,8 +68,7 @@ it('fails a token whose required keys are not strings', function (array $payload
     expect(validationFailures($this->rule, $this->encrypter->encrypt($payload)))->toHaveCount(1);
 })->with([
     'int visit id' => [['visit_id' => 42, 'path' => 'blog']],
-    'int session id on a legacy token' => [['session_id' => 42, 'path' => 'blog']],
-    'null visit id falls through to a missing session id' => [['visit_id' => null, 'path' => 'blog']],
+    'null visit id' => [['visit_id' => null, 'path' => 'blog']],
     'null path' => [['visit_id' => 'visit-abc', 'path' => null]],
     'array path' => [['visit_id' => 'visit-abc', 'path' => ['blog']]],
 ]);

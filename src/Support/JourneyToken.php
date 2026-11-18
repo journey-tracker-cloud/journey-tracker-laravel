@@ -39,7 +39,7 @@ final readonly class JourneyToken
             return null;
         }
 
-        $visitId = $payload['visit_id'] ?? $payload['session_id'] ?? null;
+        $visitId = $payload['visit_id'] ?? null;
         $path = $payload['path'] ?? null;
 
         if ( ! is_string($visitId) || ! is_string($path)) {

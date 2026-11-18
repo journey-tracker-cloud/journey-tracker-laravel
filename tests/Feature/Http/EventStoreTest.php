@@ -139,7 +139,7 @@ it('rejects a token encrypted under a different app key', function (): void {
     $foreign = new Encrypter(Encrypter::generateKey('aes-256-cbc'), 'aes-256-cbc');
 
     $this->postJson(eventUrl(), [
-        'token' => $foreign->encrypt(['session_id' => 'session-abc', 'path' => 'blog']),
+        'token' => $foreign->encrypt(['visit_id' => 'visit-abc', 'path' => 'blog']),
         'event_type' => 'clicked',
         'event_identifier' => 'cta',
     ])->assertJsonValidationErrorFor('token');
@@ -159,18 +159,6 @@ it('records events even for a path excluded by dont-track', function (): void {
     ])->assertNoContent();
 
     Http::assertSent(fn (Request $request): bool => $request->data()['path'] === 'cs-adm/dashboard');
-});
-
-it('still accepts an event from a token minted before the visit id rename', function (): void {
-    fakeEventEndpoint();
-
-    $this->postJson(eventUrl(), [
-        'token' => legacyJourneyToken(visitId: 'session-abc'),
-        'event_type' => 'clicked',
-        'event_identifier' => 'BlogDetailCard',
-    ])->assertNoContent();
-
-    Http::assertSent(fn (Request $request): bool => $request->data()['session_id'] === 'session-abc');
 });
 
 it('accepts an event from a page we saw but did not count', function (): void {

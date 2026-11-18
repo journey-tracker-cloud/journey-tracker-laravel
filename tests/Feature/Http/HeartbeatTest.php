@@ -218,13 +218,3 @@ it('rejects a path that is not a string', function (): void {
         'path' => ['blog'],
     ])->assertJsonValidationErrorFor('path');
 });
-
-it('still logs a page view from a token minted before the visit id rename', function (): void {
-    fakePageViewEndpoint();
-
-    $this->postJson(heartbeatUrl(), ['token' => legacyJourneyToken(visitId: 'session-abc', path: 'blog/my-post')])
-        ->assertNoContent();
-
-    Http::assertSent(fn (Request $request): bool => $request->data()['visit_id'] === 'session-abc'
-        && $request->data()['path'] === 'blog/my-post');
-});

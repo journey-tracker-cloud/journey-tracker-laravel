@@ -45,7 +45,7 @@ it('errors with a token it cannot decrypt', function (): void {
 it('errors with a token encrypted by another application', function (): void {
     $foreign = new Encrypter(random_bytes(32), 'aes-256-cbc');
 
-    $this->postJson(confirmUrl(), ['token' => $foreign->encrypt(['session_id' => 'visit-abc', 'path' => 'blog'])])
+    $this->postJson(confirmUrl(), ['token' => $foreign->encrypt(['visit_id' => 'visit-abc', 'path' => 'blog'])])
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['token']);
 });
@@ -67,13 +67,4 @@ it('sends nothing to the platform when the token is rejected', function (): void
         ->assertUnprocessable();
 
     Http::assertNothingSent();
-});
-
-it('still forwards a confirmation from a token minted before the visit id rename', function (): void {
-    fakeConfirmEndpoint();
-
-    $this->postJson(confirmUrl(), ['token' => legacyJourneyToken(visitId: 'session-abc')])
-        ->assertNoContent();
-
-    Http::assertSent(fn (Request $request): bool => $request->data() === ['visit_id' => 'session-abc']);
 });
