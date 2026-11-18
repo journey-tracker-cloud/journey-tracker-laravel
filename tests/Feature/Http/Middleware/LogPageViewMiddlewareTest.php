@@ -225,24 +225,6 @@ it('sets a header that decrypts to the request visit and path even when nobody r
     expect(Crypt::decrypt((string) $header))->toHaveKey('path', 'blog/my-post');
 });
 
-it('returns the same value from the deprecated middleware accessor', function (): void {
-    fakePageViewEndpoint();
-
-    trackedRoute('/blog', fn (): string => LogPageViewMiddleware::getToken() === app(JourneyTracker::class)->token()
-        ? 'same'
-        : 'different');
-
-    expect($this->get('/blog')->getContent())->toBe('same');
-});
-
-it('returns null from the deprecated accessor when the request is not tracked', function (): void {
-    config(['journey-tracker-laravel.dont-track' => ['cs-adm/*']]);
-
-    trackedRoute('/cs-adm/dashboard', fn (): string => LogPageViewMiddleware::getToken() ?? 'null');
-
-    expect($this->get('/cs-adm/dashboard')->getContent())->toBe('null');
-});
-
 it('does not consume the new visit key when it declines to count a request', function (): void {
     fakePageViewEndpoint();
 

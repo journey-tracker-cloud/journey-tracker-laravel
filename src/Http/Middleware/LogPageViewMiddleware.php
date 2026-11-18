@@ -26,14 +26,6 @@ class LogPageViewMiddleware
     }
 
     /**
-     * @deprecated Use JourneyTracker::token(), or the JourneyTracker facade.
-     */
-    public static function getToken(): ?string
-    {
-        return app(JourneyTracker::class)->token();
-    }
-
-    /**
      * @param  Closure(Request): Response  $next
      */
     public function handle(Request $request, Closure $next): mixed
