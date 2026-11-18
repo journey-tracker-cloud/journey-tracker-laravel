@@ -51,7 +51,7 @@ it('reports blocked ingest when the platform has paused it', function (): void {
 
     Event::assertDispatched(
         JourneyTrackerBlocked::class,
-        fn (JourneyTrackerBlocked $event): bool => $event->type === IngestType::EVENT,
+        fn (JourneyTrackerBlocked $event): bool => $event->type === IngestType::Event,
     );
 
     Event::assertNotDispatched(JourneyTrackerFailed::class);
@@ -66,7 +66,7 @@ it('reports a failed event with the status the platform returned', function (): 
 
     Event::assertDispatched(
         JourneyTrackerFailed::class,
-        fn (JourneyTrackerFailed $event): bool => $event->type === IngestType::EVENT
+        fn (JourneyTrackerFailed $event): bool => $event->type === IngestType::Event
             && $event->status === 500
             && $event->exception instanceof RequestException,
     );
@@ -83,7 +83,7 @@ it('reports a failed event with no status when the api is unreachable', function
 
     Event::assertDispatched(
         JourneyTrackerFailed::class,
-        fn (JourneyTrackerFailed $event): bool => $event->type === IngestType::EVENT
+        fn (JourneyTrackerFailed $event): bool => $event->type === IngestType::Event
             && $event->status === null
             && $event->exception instanceof ConnectionException,
     );

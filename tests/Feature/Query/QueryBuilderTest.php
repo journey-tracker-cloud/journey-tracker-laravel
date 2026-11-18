@@ -151,7 +151,7 @@ it('sends has.events on the correct descriptor when withEvent() is called', func
 
     new QueryBuilder()
         ->count('clicks')
-        ->withEvent(fn (EventFilter $f): EventFilter => $f->type(EventType::CLICKED)->identifier('btn'))
+        ->withEvent(fn (EventFilter $f): EventFilter => $f->type(EventType::Clicked)->identifier('btn'))
         ->get();
 
     Http::assertSent(function (Request $request): bool {
@@ -168,7 +168,7 @@ it('applies withEvent() to the last count() descriptor only', function (): void 
     new QueryBuilder()
         ->count('first')
         ->count('second')
-        ->withEvent(fn (EventFilter $f): EventFilter => $f->type(EventType::CLICKED))
+        ->withEvent(fn (EventFilter $f): EventFilter => $f->type(EventType::Clicked))
         ->get();
 
     Http::assertSent(function (Request $request): bool {
@@ -184,8 +184,8 @@ it('produces two event items when withEvent() is called twice on the same count'
 
     new QueryBuilder()
         ->count('funnel')
-        ->withEvent(fn (EventFilter $f): EventFilter => $f->type(EventType::CLICKED)->identifier('start'))
-        ->withEvent(fn (EventFilter $f): EventFilter => $f->type(EventType::CLICKED)->identifier('end'))
+        ->withEvent(fn (EventFilter $f): EventFilter => $f->type(EventType::Clicked)->identifier('start'))
+        ->withEvent(fn (EventFilter $f): EventFilter => $f->type(EventType::Clicked)->identifier('end'))
         ->get();
 
     Http::assertSent(
@@ -222,7 +222,7 @@ it('configures the descriptor via closure when count() receives one', function (
         ->count(
             'clicks',
             fn (QueryDescriptor $d): QueryDescriptor => $d
-                ->withEvent(fn (EventFilter $f): EventFilter => $f->type(EventType::CLICKED)->identifier('btn'))
+                ->withEvent(fn (EventFilter $f): EventFilter => $f->type(EventType::Clicked)->identifier('btn'))
         )
         ->get();
 
@@ -242,7 +242,7 @@ it('configures page and event filters via closure in the same count()', function
             'home_clicks',
             fn (QueryDescriptor $d): QueryDescriptor => $d
                 ->withPage(fn (PageFilter $f): PageFilter => $f->path('/home'))
-                ->withEvent(fn (EventFilter $f): EventFilter => $f->type(EventType::CLICKED))
+                ->withEvent(fn (EventFilter $f): EventFilter => $f->type(EventType::Clicked))
         )
         ->get();
 
@@ -337,7 +337,7 @@ it('is reachable through the facade and returns a QueryResponse', function (): v
 
     $response = JourneyTracker::query()
         ->count('signups')
-        ->withEvent(fn (EventFilter $f): EventFilter => $f->type(EventType::CLICKED)->identifier('signup'))
+        ->withEvent(fn (EventFilter $f): EventFilter => $f->type(EventType::Clicked)->identifier('signup'))
         ->get();
 
     expect($response)->toBeInstanceOf(QueryResponse::class)

@@ -6,8 +6,8 @@ namespace JourneyTracker\JourneyTrackerLaravel\Enums;
 
 enum EventType: string
 {
-    case SCROLLED_INTO_VIEW = 'scrolled_into_view';
-    case TYPED = 'typed';
-    case CLICKED = 'clicked';
-    case OTHER = 'other';
+    case ScrolledIntoView = 'scrolled_into_view';
+    case Typed = 'typed';
+    case Clicked = 'clicked';
+    case Other = 'other';
 }

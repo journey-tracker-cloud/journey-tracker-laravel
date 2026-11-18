@@ -132,7 +132,7 @@ function queuedPageViewData(
 function queuedEventData(
     string $visitId = 'session-abc',
     string $path = 'blog/my-post',
-    EventType $eventType = EventType::CLICKED,
+    EventType $eventType = EventType::Clicked,
     string $eventIdentifier = 'BlogDetailCard',
     array $data = ['id' => 7],
     bool $sensitive = false,

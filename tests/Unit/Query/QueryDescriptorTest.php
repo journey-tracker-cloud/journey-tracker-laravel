@@ -21,7 +21,7 @@ it('does not include events in has when no filters are added', function (): void
 
 it('includes events in has when a filter is added', function (): void {
     $descriptor = new QueryDescriptor('clicks');
-    $descriptor->addEventFilter(new EventFilter()->type(EventType::CLICKED));
+    $descriptor->addEventFilter(new EventFilter()->type(EventType::Clicked));
 
     expect($descriptor->toArray()['has'])->toHaveKey('events')
         ->and($descriptor->toArray()['has']['events'])->toHaveCount(1);
@@ -29,8 +29,8 @@ it('includes events in has when a filter is added', function (): void {
 
 it('maps multiple filters into the events array', function (): void {
     $descriptor = new QueryDescriptor('funnel');
-    $descriptor->addEventFilter(new EventFilter()->type(EventType::CLICKED)->identifier('start'));
-    $descriptor->addEventFilter(new EventFilter()->type(EventType::CLICKED)->identifier('end'));
+    $descriptor->addEventFilter(new EventFilter()->type(EventType::Clicked)->identifier('start'));
+    $descriptor->addEventFilter(new EventFilter()->type(EventType::Clicked)->identifier('end'));
 
     $events = $descriptor->toArray()['has']['events'];
 
@@ -71,7 +71,7 @@ it('maps multiple page filters into the pages array', function (): void {
 
 it('adds an event filter via the fluent withEvent() method', function (): void {
     $descriptor = new QueryDescriptor('clicks')
-        ->withEvent(fn (EventFilter $f): EventFilter => $f->type(EventType::CLICKED));
+        ->withEvent(fn (EventFilter $f): EventFilter => $f->type(EventType::Clicked));
 
     expect($descriptor->toArray()['has']['events'][0])->toBe(['type' => 'clicked']);
 });
@@ -86,6 +86,6 @@ it('adds a page filter via the fluent withPage() method', function (): void {
 it('returns the same instance from withEvent() and withPage() for chaining', function (): void {
     $descriptor = new QueryDescriptor('metric');
 
-    expect($descriptor->withEvent(fn (EventFilter $f): EventFilter => $f->type(EventType::CLICKED)))->toBe($descriptor)
+    expect($descriptor->withEvent(fn (EventFilter $f): EventFilter => $f->type(EventType::Clicked)))->toBe($descriptor)
         ->and($descriptor->withPage(fn (PageFilter $f): PageFilter => $f->path('/home')))->toBe($descriptor);
 });

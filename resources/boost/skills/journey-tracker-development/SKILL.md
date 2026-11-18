@@ -288,7 +288,7 @@ $metrics = JourneyTracker::query()
         fn (QueryDescriptor $query) => $query
             ->withEvent(
                 fn (EventFilter $event) => $event
-                    ->type(EventType::SCROLLED_INTO_VIEW)
+                    ->type(EventType::ScrolledIntoView)
                     ->identifier('BlogDetailCard')
                     ->withParameters(['id' => $blog->id])
             )

@@ -26,6 +26,6 @@ class AssignTagJob implements ShouldQueue
 
     public function handle(): void
     {
-        $this->send(IngestType::TAG, '/api/v1/tag', $this->data->toArray());
+        $this->send(IngestType::Tag, '/api/v1/tag', $this->data->toArray());
     }
 }

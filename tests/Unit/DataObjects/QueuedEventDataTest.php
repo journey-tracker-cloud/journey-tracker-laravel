@@ -9,7 +9,7 @@ it('serialises to the wire shape the api expects', function (): void {
     $data = new QueuedEventData(
         'session-abc',
         'blog/my-post',
-        EventType::CLICKED,
+        EventType::Clicked,
         'BlogDetailCard',
         ['id' => 7],
         true,
@@ -28,7 +28,7 @@ it('serialises to the wire shape the api expects', function (): void {
 });
 
 it('passes the timestamp through as an unmodified epoch', function (): void {
-    $data = new QueuedEventData('session', '/', EventType::CLICKED, 'cta', [], false, 1787577135);
+    $data = new QueuedEventData('session', '/', EventType::Clicked, 'cta', [], false, 1787577135);
 
     expect($data->toArray()['timestamp'])->toBe(1787577135);
 });
@@ -40,7 +40,7 @@ it('sends the string value of every event type', function (EventType $eventType)
 })->with(EventType::cases());
 
 it('keeps an empty data array empty rather than dropping the key', function (): void {
-    $data = new QueuedEventData('session', '/', EventType::OTHER, 'cta', [], false, 1);
+    $data = new QueuedEventData('session', '/', EventType::Other, 'cta', [], false, 1);
 
     expect($data->toArray())->toHaveKey('data')
         ->and($data->toArray()['data'])->toBe([]);
@@ -49,13 +49,13 @@ it('keeps an empty data array empty rather than dropping the key', function (): 
 it('preserves a nested data payload untouched', function (): void {
     $payload = ['order' => ['id' => 1, 'lines' => [['sku' => 'A']]], 'coupon' => null];
 
-    $data = new QueuedEventData('session', '/', EventType::OTHER, 'purchase', $payload, false, 1);
+    $data = new QueuedEventData('session', '/', EventType::Other, 'purchase', $payload, false, 1);
 
     expect($data->toArray()['data'])->toBe($payload);
 });
 
 it('keeps sensitive a strict boolean', function (bool $sensitive): void {
-    $data = new QueuedEventData('session', '/', EventType::OTHER, 'cta', [], $sensitive, 1);
+    $data = new QueuedEventData('session', '/', EventType::Other, 'cta', [], $sensitive, 1);
 
     expect($data->toArray()['sensitive'])->toBe($sensitive);
 })->with([true, false]);

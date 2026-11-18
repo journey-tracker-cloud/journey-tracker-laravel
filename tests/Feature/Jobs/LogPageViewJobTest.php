@@ -79,7 +79,7 @@ it('reports blocked ingest when the platform has paused it', function (): void {
 
     Event::assertDispatched(
         JourneyTrackerBlocked::class,
-        fn (JourneyTrackerBlocked $event): bool => $event->type === IngestType::PAGE_VIEW,
+        fn (JourneyTrackerBlocked $event): bool => $event->type === IngestType::PageView,
     );
 
     Event::assertNotDispatched(JourneyTrackerFailed::class);
@@ -94,7 +94,7 @@ it('reports a failed page view with the status the platform returned', function 
 
     Event::assertDispatched(
         JourneyTrackerFailed::class,
-        fn (JourneyTrackerFailed $event): bool => $event->type === IngestType::PAGE_VIEW
+        fn (JourneyTrackerFailed $event): bool => $event->type === IngestType::PageView
             && $event->status === 500
             && $event->exception instanceof RequestException,
     );
@@ -111,7 +111,7 @@ it('reports a failed page view with no status when the api is unreachable', func
 
     Event::assertDispatched(
         JourneyTrackerFailed::class,
-        fn (JourneyTrackerFailed $event): bool => $event->type === IngestType::PAGE_VIEW
+        fn (JourneyTrackerFailed $event): bool => $event->type === IngestType::PageView
             && $event->status === null
             && $event->exception instanceof ConnectionException,
     );

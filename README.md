@@ -116,10 +116,10 @@ Event::listen(JourneyTrackerBlocked::class, function (JourneyTrackerBlocked $eve
 
 | Case | Value | Sent when |
 | --- | --- | --- |
-| `PAGE_VIEW` | `page_view` | a page view or heartbeat is recorded |
-| `PAGE_VIEW_CONFIRMATION` | `page_view_confirmation` | the browser confirms a page view |
-| `EVENT` | `event` | a custom event is tracked |
-| `TAG` | `tag` | a journey is tagged |
+| `PageView` | `page_view` | a page view or heartbeat is recorded |
+| `PageViewConfirmation` | `page_view_confirmation` | the browser confirms a page view |
+| `Event` | `event` | a custom event is tracked |
+| `Tag` | `tag` | a journey is tagged |
 
 New kinds of data add a case here rather than another pair of events, so `match` on it with a
 default arm.
