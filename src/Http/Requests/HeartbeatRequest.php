@@ -11,6 +11,9 @@ use JourneyTracker\JourneyTrackerLaravel\Support\JourneyToken;
 use JourneyTracker\JourneyTrackerLaravel\Support\RouteResolver;
 use JourneyTracker\JourneyTrackerLaravel\Support\TrackedQuery;
 
+/**
+ * @internal
+ */
 class HeartbeatRequest extends FormRequest
 {
     /** @return array<string, list<mixed>> */

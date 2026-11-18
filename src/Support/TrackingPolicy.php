@@ -7,6 +7,9 @@ namespace JourneyTracker\JourneyTrackerLaravel\Support;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
+/**
+ * @internal
+ */
 class TrackingPolicy
 {
     public function shouldTrackRequest(Request $request): bool

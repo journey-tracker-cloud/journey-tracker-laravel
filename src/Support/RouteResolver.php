@@ -9,6 +9,9 @@ use Illuminate\Routing\Router;
 use Illuminate\Support\Str;
 use Throwable;
 
+/**
+ * @internal
+ */
 class RouteResolver
 {
     public function __construct(protected Router $router)

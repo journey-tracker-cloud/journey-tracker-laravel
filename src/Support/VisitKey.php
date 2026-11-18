@@ -8,6 +8,9 @@ use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
+/**
+ * @internal
+ */
 class VisitKey
 {
     public function __construct(protected Request $request, protected Repository $cache)

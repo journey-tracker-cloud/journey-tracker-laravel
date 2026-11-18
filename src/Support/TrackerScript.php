@@ -6,6 +6,9 @@ namespace JourneyTracker\JourneyTrackerLaravel\Support;
 
 use Illuminate\Support\Js;
 
+/**
+ * @internal
+ */
 class TrackerScript
 {
     public function __construct(protected TrackedRequest $trackedRequest, protected TrackedQuery $trackedQuery)
