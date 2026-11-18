@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace JourneyTracker\JourneyTrackerLaravel\DataObjects;
 
+/**
+ * @internal
+ */
 final readonly class QueuedPageViewData
 {
     /** @param  array<string, string|array<array-key, mixed>>|null  $query */

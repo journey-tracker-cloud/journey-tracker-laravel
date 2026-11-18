@@ -12,6 +12,9 @@ use JourneyTracker\JourneyTrackerLaravel\Support\RouteResolver;
 use JourneyTracker\JourneyTrackerLaravel\Support\TrackedQuery;
 use JourneyTracker\JourneyTrackerLaravel\Support\TrackingPolicy;
 
+/**
+ * @internal
+ */
 class HeartbeatController
 {
     public function __invoke(

@@ -6,6 +6,9 @@ namespace JourneyTracker\JourneyTrackerLaravel\DataObjects;
 
 use JourneyTracker\JourneyTrackerLaravel\Enums\EventType;
 
+/**
+ * @internal
+ */
 final readonly class QueuedEventData
 {
     /**

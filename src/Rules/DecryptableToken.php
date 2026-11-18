@@ -10,6 +10,9 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use JourneyTracker\JourneyTrackerLaravel\Support\JourneyToken;
 use Throwable;
 
+/**
+ * @internal
+ */
 class DecryptableToken implements ValidationRule
 {
     public function __construct(protected Encrypter $encrypter)

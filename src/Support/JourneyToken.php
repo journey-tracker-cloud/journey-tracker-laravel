@@ -8,6 +8,9 @@ use Illuminate\Support\Facades\Crypt;
 use InvalidArgumentException;
 use Throwable;
 
+/**
+ * @internal
+ */
 final readonly class JourneyToken
 {
     public function __construct(

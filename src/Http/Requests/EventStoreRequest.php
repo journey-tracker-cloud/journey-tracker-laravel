@@ -11,6 +11,9 @@ use JourneyTracker\JourneyTrackerLaravel\Enums\EventType;
 use JourneyTracker\JourneyTrackerLaravel\Rules\DecryptableToken;
 use JourneyTracker\JourneyTrackerLaravel\Support\JourneyToken;
 
+/**
+ * @internal
+ */
 class EventStoreRequest extends FormRequest
 {
     /** @return array<string, list<mixed>> */

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace JourneyTracker\JourneyTrackerLaravel\Support;
 
+/**
+ * @internal
+ */
 final readonly class Visit
 {
     public function __construct(

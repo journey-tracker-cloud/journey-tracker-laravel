@@ -12,6 +12,9 @@ use JourneyTracker\JourneyTrackerLaravel\Events\JourneyTrackerBlocked;
 use JourneyTracker\JourneyTrackerLaravel\Events\JourneyTrackerFailed;
 use Throwable;
 
+/**
+ * @internal
+ */
 trait SendsToJourneyTracker
 {
     /** @param array<string, mixed> $payload */
