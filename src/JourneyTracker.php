@@ -8,14 +8,12 @@ use JourneyTracker\JourneyTrackerLaravel\DataObjects\QueuedTagData;
 use JourneyTracker\JourneyTrackerLaravel\Jobs\AssignTagJob;
 use JourneyTracker\JourneyTrackerLaravel\Query\QueryBuilder;
 use JourneyTracker\JourneyTrackerLaravel\Support\TrackedRequest;
-use JourneyTracker\JourneyTrackerLaravel\Support\TrackerScript;
 use JourneyTracker\JourneyTrackerLaravel\Support\VisitKey;
 
 class JourneyTracker
 {
     public function __construct(
         protected TrackedRequest $trackedRequest,
-        protected TrackerScript $trackerScript,
         protected VisitKey $visitKey,
     ) {
         //
@@ -50,11 +48,6 @@ class JourneyTracker
     public function query(): QueryBuilder
     {
         return new QueryBuilder();
-    }
-
-    public function heartbeatScript(): string
-    {
-        return $this->trackerScript->render();
     }
 
     /**

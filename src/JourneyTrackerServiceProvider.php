@@ -8,6 +8,7 @@ use Composer\InstalledVersions;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Http;
+use JourneyTracker\JourneyTrackerLaravel\Support\TrackerScript;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
 
@@ -34,7 +35,7 @@ class JourneyTrackerServiceProvider extends PackageServiceProvider
 
         $this->app->bind('journey-tracker', fn () => app(JourneyTracker::class));
 
-        Blade::directive('journeyTracker', fn (): string => "<?php echo app('journey-tracker')->heartbeatScript(); ?>");
+        Blade::directive('journeyTracker', fn (): string => '<?php echo app(\\' . TrackerScript::class . '::class)->render(); ?>');
 
         $client = $this->clientHeader();
 

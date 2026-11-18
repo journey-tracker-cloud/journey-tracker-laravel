@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\ServiceProvider;
 use JourneyTracker\JourneyTrackerLaravel\JourneyTracker;
 use JourneyTracker\JourneyTrackerLaravel\JourneyTrackerServiceProvider;
+use JourneyTracker\JourneyTrackerLaravel\Support\TrackerScript;
 
 it('binds the journey-tracker alias to the tracker', function (): void {
     expect(app('journey-tracker'))->toBeInstanceOf(JourneyTracker::class);
@@ -117,11 +118,11 @@ it('still verifies tls when the published config predates the verify-tls key', f
     expect(Http::journeyTracker()->getOptions()['verify'] ?? true)->toBeTrue();
 });
 
-it('compiles the journeyTracker directive to a heartbeat script call', function (): void {
-    expect(Blade::compileString('@journeyTracker'))->toContain('heartbeatScript');
+it('compiles the journeyTracker directive to a tracker script render', function (): void {
+    expect(Blade::compileString('@journeyTracker'))->toContain(TrackerScript::class . '::class)->render()');
 });
 
-it('renders the heartbeat script through the blade directive on a tracked request', function (): void {
+it('renders the tracker script through the blade directive on a tracked request', function (): void {
     fakePageViewEndpoint();
 
     trackedRoute('/blog', fn (): string => Blade::render('@journeyTracker'));

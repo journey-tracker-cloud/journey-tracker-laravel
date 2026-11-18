@@ -154,3 +154,13 @@ function validationFailures(ValidationRule $rule, mixed $value, string $attribut
 
     return $failures;
 }
+
+/**
+ * @return array<string, mixed>
+ */
+function trackerScriptConfig(string $html): array
+{
+    preg_match("/JSON\\.parse\\('(.*)'\\)\\);<\\/script>$/", $html, $matches);
+
+    return json_decode(json_decode('"' . $matches[1] . '"'), true);
+}
