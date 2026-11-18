@@ -80,7 +80,7 @@ adopts it, so `visit-threshold-minutes` is only a fallback for the very first ca
 | `queue` | `JOURNEY_TRACKER_QUEUE` | `null` | Queue name for the ingest jobs |
 | `dont-track` | — | `[]` | Patterns excluded from tracking |
 | `track-query-strings` | — | `['page', 'cursor']` | Query string parameters sent with each page view |
-| `internal-event-endpoint` | — | `journey-tracker-api/event` | Route the package registers in your app |
+| `event-endpoint` | — | `journey-tracker-api/event` | Route the package registers in your app |
 | `heartbeat-endpoint` | — | `journey-tracker-api/heartbeat` | Route the package registers in your app |
 | `confirm-endpoint` | — | `journey-tracker-api/confirm` | Route the package registers in your app |
 | `visit-threshold-minutes` | — | `15` | Fallback only; the platform publishes the value it uses |
@@ -165,7 +165,7 @@ Inertia::share('journey.token', fn (): ?string => JourneyTracker::token());
 // Blade — pass it to the view, or read it from the X-Journey-Token response header
 ```
 
-**2. POST events to the endpoint.** The path comes from `internal-event-endpoint`.
+**2. POST events to the endpoint.** The path comes from `event-endpoint`.
 
 | Field | Type | Notes |
 | --- | --- | --- |
@@ -232,7 +232,7 @@ export default () => {
     }
 
     axios
-      // the path comes from internal-event-endpoint; pass it in if you change it
+      // the path comes from event-endpoint; pass it in if you change it
       .post('/journey-tracker-api/event', {
         token,
         event_type: type,
