@@ -13,7 +13,7 @@ it('registers the named endpoint routes at the configured uris', function (strin
         ->and($route->uri())->toBe(config("journey-tracker-laravel.{$configKey}"))
         ->and($route->getActionName())->toBe($controller);
 })->with([
-    ['journey-tracker-laravel.event.store', 'internal-event-endpoint', EventStoreController::class],
+    ['journey-tracker-laravel.event.store', 'event-endpoint', EventStoreController::class],
     ['journey-tracker-laravel.heartbeat.store', 'heartbeat-endpoint', HeartbeatController::class],
 ]);
 
@@ -29,6 +29,6 @@ it('accepts posts only', function (string $name): void {
 it('rejects a get to the endpoints', function (string $configKey): void {
     $this->get('/' . config("journey-tracker-laravel.{$configKey}"))->assertMethodNotAllowed();
 })->with([
-    'internal-event-endpoint',
+    'event-endpoint',
     'heartbeat-endpoint',
 ]);

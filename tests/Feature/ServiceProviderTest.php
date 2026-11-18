@@ -38,7 +38,7 @@ it('keeps the internal keys out of the published config file', function (): void
             'app-token',
             'dont-track',
             'track-query-strings',
-            'internal-event-endpoint',
+            'event-endpoint',
             'heartbeat-endpoint',
             'confirm-endpoint',
             'visit-threshold-minutes',

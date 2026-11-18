@@ -16,7 +16,7 @@ return [
         'cursor',
     ],
 
-    'internal-event-endpoint' => 'journey-tracker-api/event',
+    'event-endpoint' => 'journey-tracker-api/event',
 
     'heartbeat-endpoint' => 'journey-tracker-api/heartbeat',
 

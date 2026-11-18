@@ -25,7 +25,7 @@ function heartbeatUrl(): string
 
 function eventUrl(): string
 {
-    return '/' . config('journey-tracker-laravel.internal-event-endpoint');
+    return '/' . config('journey-tracker-laravel.event-endpoint');
 }
 
 function confirmUrl(): string
