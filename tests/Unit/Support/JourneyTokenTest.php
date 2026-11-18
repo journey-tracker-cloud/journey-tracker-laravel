@@ -14,22 +14,6 @@ it('reads a visit id and a path out of a payload', function (): void {
         ->and($token->path)->toBe('blog/my-post');
 });
 
-it('still reads a payload minted before the visit id rename', function (): void {
-    $token = JourneyToken::fromPayload(['session_id' => 'session-abc', 'path' => 'blog']);
-
-    expect($token->visitId)->toBe('session-abc');
-});
-
-it('prefers the visit id when a payload carries both keys', function (): void {
-    $token = JourneyToken::fromPayload([
-        'visit_id' => 'visit-abc',
-        'session_id' => 'session-abc',
-        'path' => 'blog',
-    ]);
-
-    expect($token->visitId)->toBe('visit-abc');
-});
-
 it('refuses a payload it cannot read', function (mixed $payload): void {
     expect(JourneyToken::fromPayload($payload))->toBeNull();
 })->with([
@@ -38,7 +22,7 @@ it('refuses a payload it cannot read', function (mixed $payload): void {
     'no identifier' => [['path' => 'blog']],
     'no path' => [['visit_id' => 'visit-abc']],
     'identifier is not a string' => [['visit_id' => 42, 'path' => 'blog']],
-    'legacy identifier is not a string' => [['session_id' => 42, 'path' => 'blog']],
+    'only the old session id key' => [['session_id' => 'session-abc', 'path' => 'blog']],
     'path is not a string' => [['visit_id' => 'visit-abc', 'path' => ['blog']]],
     'empty' => [[]],
 ]);

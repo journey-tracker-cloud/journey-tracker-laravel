@@ -38,11 +38,6 @@ function journeyToken(string $visitId = 'session-abc', string $path = 'blog'): s
     return Crypt::encrypt(['visit_id' => $visitId, 'path' => $path]);
 }
 
-function legacyJourneyToken(string $visitId = 'session-abc', string $path = 'blog'): string
-{
-    return Crypt::encrypt(['session_id' => $visitId, 'path' => $path]);
-}
-
 function fakePageViewEndpoint(int $status = 200): void
 {
     Http::fake([
