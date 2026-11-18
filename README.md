@@ -2,13 +2,13 @@
 
 Server-side SDK for [journey-tracker.cloud](https://journey-tracker.cloud). Register one piece of
 middleware and every page view is recorded and stitched into a journey — the whole path a visitor
-took through your application, in order, rather than a pile of unrelated page views.
+took through your application, in order.
 
 It also accepts custom events from your frontend, lets you tag a journey from anywhere in your code,
 and reads the collected counts back out with a fluent builder.
 
-Nothing is sent from the request itself. Every send is a queued job, so your responses never wait on
-us and never fail because of us.
+Nothing is sent from the request itself. Every send is a queued job, so a slow or failed send can't
+delay or break your response.
 
 ## Requirements
 
@@ -90,12 +90,10 @@ is redacted from your API logs. The `Sec-Fetch-*` values say whether this was a 
 navigation. Heartbeats send none of them, because they come from a `fetch()` rather than a
 navigation and would describe the request the script made rather than the page the visitor is on.
 
-## When we can't send
+## Blocked and failed sends
 
-Sending is fire and forget. The queued jobs swallow every failure, nothing is retried, and your
-request path is never affected by what happens to us. What's new is that they tell you about it.
-
-Two events, both in `JourneyTracker\JourneyTrackerLaravel\Events`:
+The queued jobs catch every failure and don't retry, so your requests are never affected. Instead,
+they dispatch one of two events, both in `JourneyTracker\JourneyTrackerLaravel\Events`:
 
 `JourneyTrackerBlocked` is dispatched for one thing only — your team has used all of its credits for
 the billing period and we've stopped accepting data until the period rolls over or you add more. It
