@@ -36,4 +36,6 @@ Full documentation is at https://journey-tracker.cloud/docs.
 - Add a filter or sort parameter when a change to it should count as a new page view. Never add one that carries a secret or personal data.
 @endscoped
 
+Events can be sent from the browser with the token, or from PHP with `JourneyTracker::event()`, which suits Livewire and Filament actions.
+
 For event tracking, tagging and querying collected data, use the `journey-tracker-development` skill.

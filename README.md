@@ -139,6 +139,9 @@ JourneyTracker::tag('shop-purchase');
 // hand your frontend a token so it can post custom events
 JourneyTracker::token();
 
+// or send an event from PHP, such as a Livewire or Filament action
+JourneyTracker::event(EventType::Clicked, 'Billing/ChangePlan');
+
 // read the numbers back
 JourneyTracker::query()
     ->between('2026-01-01', '2026-01-31')

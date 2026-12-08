@@ -178,6 +178,30 @@ Inertia::share('journey.token', fn (): ?string => JourneyTracker::token());
 The session and path are taken from the decrypted token, never from the request, so a client cannot
 attribute events to another journey.
 
+### Sending an event from PHP
+
+For interactions that reach the server anyway — a Livewire or Filament action, a filter changed, a
+modal opened — send the event from PHP instead of wiring up JavaScript:
+
+```php
+use JourneyTracker\JourneyTrackerLaravel\Enums\EventType;
+use JourneyTracker\JourneyTrackerLaravel\Facades\JourneyTracker;
+
+JourneyTracker::event(EventType::Clicked, 'Billing/ChangePlan', ['title' => 'Change plan']);
+
+JourneyTracker::event(EventType::Typed, 'Journeys/Search', ['value' => $search], sensitive: true);
+```
+
+Pass only what happened. The visit comes from the session, as it does for `tag()`, and the page is
+worked out for you: on a Livewire request it is the page the component is on, otherwise the path of
+the current request. Nothing is sent when there is no visit, when that page is excluded by
+`dont-track`, or when tracking is disabled. It never throws.
+
+A `typed` event needs a `value` key in `data`, the same as one sent from the browser. Invalid input is
+rejected by journey-tracker.cloud rather than here, which dispatches `JourneyTrackerFailed`.
+
+Outcomes, such as a form submitted or an order placed, are tags rather than events.
+
 ### The `title` key
 
 `title` is the one conventional key in `data`. When present, the UI displays it on the event
