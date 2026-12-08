@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use JourneyTracker\JourneyTrackerLaravel\Enums\EventType;
 use JourneyTracker\JourneyTrackerLaravel\Facades\JourneyTracker as JourneyTrackerFacade;
 use JourneyTracker\JourneyTrackerLaravel\JourneyTracker;
 use JourneyTracker\JourneyTrackerLaravel\Query\QueryBuilder;
+use Livewire\LivewireManager;
+use Mockery\MockInterface;
 
 it('exposes a token during a tracked request', function (): void {
     fakePageViewEndpoint();
@@ -164,3 +167,159 @@ it('passes the tag through verbatim', function (string $tag): void {
     'plan: "pro" & annual',
     '0',
 ]);
+
+it('sends an event for the page being viewed', function (): void {
+    fakeAllEndpoints();
+
+    trackedRoute('/pricing', function (): string {
+        JourneyTrackerFacade::event(EventType::Clicked, 'Pricing/PlanCard', ['title' => 'Starter'], sensitive: true);
+
+        return app(JourneyTracker::class)->visitId() ?? 'null';
+    });
+
+    $visitId = $this->get('/pricing')->getContent();
+
+    Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/api/v1/event')
+        && $request->data()['session_id'] === $visitId
+        && $request->data()['path'] === 'pricing'
+        && $request->data()['event_type'] === 'clicked'
+        && $request->data()['event_identifier'] === 'Pricing/PlanCard'
+        && $request->data()['data'] === ['title' => 'Starter']
+        && $request->data()['sensitive'] === true);
+});
+
+it('sends an event from a post request using the visit already in the session', function (): void {
+    fakeAllEndpoints();
+
+    trackedRoute('/article', fn (): string => app(JourneyTracker::class)->visitId() ?? 'null');
+    trackedPostRoute('/comments', function (): string {
+        app(JourneyTracker::class)->event(EventType::Typed, 'Comment/Body', ['value' => 'Nice post']);
+
+        return 'ok';
+    });
+
+    $visitId = $this->get('/article')->getContent();
+
+    $this->post('/comments')->assertOk();
+
+    Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/api/v1/event')
+        && $request->data()['session_id'] === $visitId
+        && $request->data()['path'] === 'comments');
+});
+
+it('sends no event when there is no visit', function (): void {
+    fakeEventEndpoint();
+
+    untrackedRoute('/pricing', function (): string {
+        app(JourneyTracker::class)->event(EventType::Clicked, 'Pricing/PlanCard');
+
+        return 'ok';
+    });
+
+    $this->get('/pricing')->assertOk();
+
+    Http::assertNothingSent();
+});
+
+it('sends no event from a page excluded by dont-track', function (): void {
+    fakeAllEndpoints();
+    config(['journey-tracker-laravel.dont-track' => ['cs-adm/*']]);
+
+    trackedRoute('/blog', fn (): string => 'ok');
+    trackedRoute('/cs-adm/dashboard', function (): string {
+        app(JourneyTracker::class)->event(EventType::Clicked, 'Admin/Refresh');
+
+        return 'ok';
+    });
+
+    $this->get('/blog')->assertOk();
+    $this->get('/cs-adm/dashboard')->assertOk();
+
+    Http::assertNotSent(fn (Request $request): bool => str_ends_with($request->url(), '/api/v1/event'));
+});
+
+it('sends no event once tracking is switched off', function (): void {
+    fakeAllEndpoints();
+
+    trackedRoute('/article', fn (): string => 'ok');
+    trackedPostRoute('/comments', function (): string {
+        app(JourneyTracker::class)->event(EventType::Clicked, 'Comment/Submit');
+
+        return 'ok';
+    });
+
+    $this->get('/article')->assertOk();
+
+    config(['journey-tracker-laravel.enabled' => false]);
+
+    $this->post('/comments')->assertOk();
+
+    Http::assertNotSent(fn (Request $request): bool => str_ends_with($request->url(), '/api/v1/event'));
+});
+
+it('sends a livewire event against the page the component is on', function (): void {
+    require_once __DIR__ . '/../Fixtures/LivewireManager.php';
+
+    fakeAllEndpoints();
+
+    trackedRoute('/article', fn (): string => 'ok');
+    trackedPostRoute('/livewire/update', function (): string {
+        app(JourneyTracker::class)->event(EventType::Clicked, 'Billing/ChangePlan');
+
+        return 'ok';
+    });
+
+    $this->get('/article')->assertOk();
+
+    $this->mock(LivewireManager::class, fn (MockInterface $mock) => $mock
+        ->shouldReceive('isLivewireRequest')
+        ->andReturnTrue()
+        ->shouldReceive('originalPath')
+        ->andReturn('/team/acme/billing'));
+
+    $this->post('/livewire/update')->assertOk();
+
+    Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/api/v1/event')
+        && $request->data()['path'] === 'team/acme/billing');
+});
+
+it('uses the request path when livewire is installed but this is not a livewire request', function (): void {
+    require_once __DIR__ . '/../Fixtures/LivewireManager.php';
+
+    fakeAllEndpoints();
+
+    trackedRoute('/article', fn (): string => 'ok');
+    trackedPostRoute('/comments', function (): string {
+        app(JourneyTracker::class)->event(EventType::Clicked, 'Comment/Submit');
+
+        return 'ok';
+    });
+
+    $this->get('/article')->assertOk();
+
+    $this->mock(LivewireManager::class, fn (MockInterface $mock) => $mock
+        ->shouldReceive('isLivewireRequest')
+        ->andReturnFalse());
+
+    $this->post('/comments')->assertOk();
+
+    Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/api/v1/event')
+        && $request->data()['path'] === 'comments');
+});
+
+it('sends events identically whether called on the facade or the resolved instance', function (string $caller): void {
+    fakeAllEndpoints();
+
+    trackedRoute('/pricing', function () use ($caller): string {
+        $caller === 'facade'
+            ? JourneyTrackerFacade::event(EventType::Clicked, 'Pricing/PlanCard')
+            : app(JourneyTracker::class)->event(EventType::Clicked, 'Pricing/PlanCard');
+
+        return 'ok';
+    });
+
+    $this->get('/pricing');
+
+    Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/api/v1/event')
+        && $request->data()['event_identifier'] === 'Pricing/PlanCard');
+})->with(['facade', 'instance']);

@@ -6,7 +6,6 @@ namespace JourneyTracker\JourneyTrackerLaravel\Http\Controllers;
 
 use Illuminate\Http\Response;
 use JourneyTracker\JourneyTrackerLaravel\Http\Requests\EventStoreRequest;
-use JourneyTracker\JourneyTrackerLaravel\Jobs\LogPageEventJob;
 use JourneyTracker\JourneyTrackerLaravel\JourneyTracker;
 
 /**
@@ -16,8 +15,7 @@ class EventStoreController
 {
     public function __invoke(EventStoreRequest $request, JourneyTracker $journeyTracker): Response
     {
-        LogPageEventJob::dispatch($request->toData())
-            ->onQueue($journeyTracker->queue());
+        $journeyTracker->dispatchEvent($request->toData());
 
         return response()->noContent();
     }
