@@ -66,6 +66,13 @@ function fakeTagEndpoint(int $status = 200): void
     ]);
 }
 
+function fakeRateLimitedResponse(?int $retryAfter = null): void
+{
+    Http::fake([
+        '*' => Http::response(status: 429, headers: $retryAfter === null ? [] : ['Retry-After' => (string) $retryAfter]),
+    ]);
+}
+
 function fakeAllEndpoints(int $status = 200): void
 {
     Http::fake([

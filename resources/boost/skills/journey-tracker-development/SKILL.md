@@ -277,12 +277,14 @@ Guard against SSR, and swallow failures — analytics must never break a page.
 
 ## When sending fails
 
-The queued jobs never throw — a failed send is swallowed and the page view is gone. They dispatch
-two events so the application can notice:
+The queued jobs never throw. A `429` (the API key's rate limit) releases the job back onto the queue
+after the response's `Retry-After`, and `retryUntil()` keeps it retrying for 30 days, matching how far
+back the platform accepts timestamps. Any other failed send is swallowed and the data is gone. They
+dispatch two events so the application can notice:
 
 - `Events\JourneyTrackerBlocked` — the team has used all of its credits and the platform has paused
   ingest. Carries `IngestType $type`.
-- `Events\JourneyTrackerFailed` — any other error status, or the request never completing. Carries
+- `Events\JourneyTrackerFailed` — any other error status except `429`, or the request never completing. Carries
   `IngestType $type`, `?int $status` (`null` when there was no response) and `Throwable $exception`.
 
 Listen for them like any other event. Neither is dispatched when a send succeeds, and reads through

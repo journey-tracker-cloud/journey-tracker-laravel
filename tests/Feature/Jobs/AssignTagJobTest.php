@@ -90,3 +90,33 @@ it('reports nothing when the tag is accepted', function (): void {
 
     Event::assertNothingDispatched();
 });
+
+it('puts the tag back on the queue for as long as the platform asks when rate limited', function (): void {
+    Event::fake();
+
+    fakeRateLimitedResponse(retryAfter: 17);
+
+    $job = new AssignTagJob(queuedTagData())->withFakeQueueInteractions();
+
+    $job->handle();
+
+    $job->assertReleased(delay: 17);
+
+    Event::assertNothingDispatched();
+});
+
+it('puts the tag back on the queue for a minute when rate limited without a retry after', function (): void {
+    fakeRateLimitedResponse();
+
+    $job = new AssignTagJob(queuedTagData())->withFakeQueueInteractions();
+
+    $job->handle();
+
+    $job->assertReleased(delay: 60);
+});
+
+it('retries the tag for as long as the platform accepts its timestamp', function (): void {
+    $this->travelTo('2026-12-14 12:00:00');
+
+    expect(new AssignTagJob(queuedTagData())->retryUntil())->toEqual(now()->addDays(30));
+});

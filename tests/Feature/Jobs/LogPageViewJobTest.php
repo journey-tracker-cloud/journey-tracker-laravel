@@ -136,3 +136,33 @@ it('keeps the configured threshold when the platform blocks ingest', function ()
 
     expect(app(VisitKey::class)->thresholdMinutes())->toBe(15);
 });
+
+it('puts the page view back on the queue for as long as the platform asks when rate limited', function (): void {
+    Event::fake();
+
+    fakeRateLimitedResponse(retryAfter: 17);
+
+    $job = new LogPageViewJob(queuedPageViewData())->withFakeQueueInteractions();
+
+    app()->call([$job, 'handle']);
+
+    $job->assertReleased(delay: 17);
+
+    Event::assertNothingDispatched();
+});
+
+it('puts the page view back on the queue for a minute when rate limited without a retry after', function (): void {
+    fakeRateLimitedResponse();
+
+    $job = new LogPageViewJob(queuedPageViewData())->withFakeQueueInteractions();
+
+    app()->call([$job, 'handle']);
+
+    $job->assertReleased(delay: 60);
+});
+
+it('retries the page view for as long as the platform accepts its timestamp', function (): void {
+    $this->travelTo('2026-12-14 12:00:00');
+
+    expect(new LogPageViewJob(queuedPageViewData())->retryUntil())->toEqual(now()->addDays(30));
+});

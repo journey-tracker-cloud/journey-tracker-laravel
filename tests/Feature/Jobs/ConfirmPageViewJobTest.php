@@ -91,3 +91,33 @@ it('reports nothing when the confirmation is accepted', function (): void {
 
     Event::assertNothingDispatched();
 });
+
+it('puts the confirmation back on the queue for as long as the platform asks when rate limited', function (): void {
+    Event::fake();
+
+    fakeRateLimitedResponse(retryAfter: 17);
+
+    $job = new ConfirmPageViewJob(new QueuedConfirmationData('visit-abc'))->withFakeQueueInteractions();
+
+    $job->handle();
+
+    $job->assertReleased(delay: 17);
+
+    Event::assertNothingDispatched();
+});
+
+it('puts the confirmation back on the queue for a minute when rate limited without a retry after', function (): void {
+    fakeRateLimitedResponse();
+
+    $job = new ConfirmPageViewJob(new QueuedConfirmationData('visit-abc'))->withFakeQueueInteractions();
+
+    $job->handle();
+
+    $job->assertReleased(delay: 60);
+});
+
+it('retries the confirmation for as long as the platform accepts its timestamp', function (): void {
+    $this->travelTo('2026-12-14 12:00:00');
+
+    expect(new ConfirmPageViewJob(new QueuedConfirmationData('visit-abc'))->retryUntil())->toEqual(now()->addDays(30));
+});

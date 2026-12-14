@@ -92,14 +92,17 @@ navigation and would describe the request the script made rather than the page t
 
 ## Blocked and failed sends
 
-The queued jobs catch every failure and don't retry, so your requests are never affected. Instead,
-they dispatch one of two events, both in `JourneyTracker\JourneyTrackerLaravel\Events`:
+The queued jobs catch every failure, so your requests are never affected. The one they retry is a
+`429`: when you send faster than your API key's limit, for instance while a worker clears a backlog,
+the job goes back on the queue after the `Retry-After` we send and keeps trying for 30 days, the same
+window we accept timestamps for. Every other failure isn't retried. Instead, the job dispatches one
+of two events, both in `JourneyTracker\JourneyTrackerLaravel\Events`:
 
 `JourneyTrackerBlocked` is dispatched for one thing only — your team has used all of its credits for
 the billing period and we've stopped accepting data until the period rolls over or you add more. It
 carries the `IngestType` that was turned away.
 
-`JourneyTrackerFailed` covers everything else: an error status from us, or the request never getting
+`JourneyTrackerFailed` covers everything else except a `429`: an error status from us, or the request never getting
 there at all. It carries the `IngestType`, the HTTP status as `?int $status` (`null` when the request
 didn't complete — connection refused, timeout, DNS), and the `Throwable`.
 
