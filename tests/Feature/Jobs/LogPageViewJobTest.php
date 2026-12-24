@@ -85,12 +85,17 @@ it('reports blocked ingest when the platform has paused it', function (): void {
     Event::assertNotDispatched(JourneyTrackerFailed::class);
 });
 
-it('reports a failed page view with the status the platform returned', function (): void {
+it('reports a failed page view with the status the platform returned once its retries are used up', function (): void {
     Event::fake();
 
     Http::fake(['*' => Http::response('boom', 500)]);
 
-    app()->call([new LogPageViewJob(queuedPageViewData()), 'handle']);
+    $job = new LogPageViewJob(queuedPageViewData())->withFakeQueueInteractions();
+    $job->job->attempts = 5;
+
+    app()->call($job->handle(...));
+
+    $job->assertNotReleased();
 
     Event::assertDispatched(
         JourneyTrackerFailed::class,
@@ -102,12 +107,17 @@ it('reports a failed page view with the status the platform returned', function 
     Event::assertNotDispatched(JourneyTrackerBlocked::class);
 });
 
-it('reports a failed page view with no status when the api is unreachable', function (): void {
+it('reports a failed page view with no status once its retries for an unreachable api are used up', function (): void {
     Event::fake();
 
     Http::fake(fn () => throw new ConnectionException('offline'));
 
-    app()->call([new LogPageViewJob(queuedPageViewData()), 'handle']);
+    $job = new LogPageViewJob(queuedPageViewData())->withFakeQueueInteractions();
+    $job->job->attempts = 5;
+
+    app()->call($job->handle(...));
+
+    $job->assertNotReleased();
 
     Event::assertDispatched(
         JourneyTrackerFailed::class,
@@ -144,7 +154,7 @@ it('puts the page view back on the queue for as long as the platform asks when r
 
     $job = new LogPageViewJob(queuedPageViewData())->withFakeQueueInteractions();
 
-    app()->call([$job, 'handle']);
+    app()->call($job->handle(...));
 
     $job->assertReleased(delay: 17);
 
@@ -156,7 +166,7 @@ it('puts the page view back on the queue for a minute when rate limited without 
 
     $job = new LogPageViewJob(queuedPageViewData())->withFakeQueueInteractions();
 
-    app()->call([$job, 'handle']);
+    app()->call($job->handle(...));
 
     $job->assertReleased(delay: 60);
 });
@@ -165,4 +175,58 @@ it('retries the page view for as long as the platform accepts its timestamp', fu
     $this->travelTo('2026-12-14 12:00:00');
 
     expect(new LogPageViewJob(queuedPageViewData())->retryUntil())->toEqual(now()->addDays(30));
+});
+
+it('puts the page view back on the queue after a server error', function (int $attempt, int $delay): void {
+    Event::fake();
+
+    Http::fake(['*' => Http::response('boom', 503)]);
+
+    $job = new LogPageViewJob(queuedPageViewData())->withFakeQueueInteractions();
+    $job->job->attempts = $attempt;
+
+    app()->call($job->handle(...));
+
+    $job->assertReleased(delay: $delay);
+
+    Event::assertNothingDispatched();
+})->with([
+    'first attempt' => [1, 1],
+    'second attempt' => [2, 5],
+    'third attempt' => [3, 15],
+    'fourth attempt' => [4, 30],
+]);
+
+it('puts the page view back on the queue when the api is unreachable', function (int $attempt, int $delay): void {
+    Event::fake();
+
+    Http::fake(fn () => throw new ConnectionException('offline'));
+
+    $job = new LogPageViewJob(queuedPageViewData())->withFakeQueueInteractions();
+    $job->job->attempts = $attempt;
+
+    app()->call($job->handle(...));
+
+    $job->assertReleased(delay: $delay);
+
+    Event::assertNothingDispatched();
+})->with([
+    'first attempt' => [1, 1],
+    'second attempt' => [2, 5],
+    'third attempt' => [3, 15],
+    'fourth attempt' => [4, 30],
+]);
+
+it('does not retry a page view the platform rejected as invalid', function (): void {
+    Event::fake();
+
+    Http::fake(['*' => Http::response(status: 422)]);
+
+    $job = new LogPageViewJob(queuedPageViewData())->withFakeQueueInteractions();
+
+    app()->call($job->handle(...));
+
+    $job->assertNotReleased();
+
+    Event::assertDispatched(JourneyTrackerFailed::class, fn (JourneyTrackerFailed $event): bool => $event->status === 422);
 });

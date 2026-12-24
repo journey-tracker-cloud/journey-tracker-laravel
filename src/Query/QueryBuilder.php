@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace JourneyTracker\JourneyTrackerLaravel\Query;
 
 use Closure;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
+use JourneyTracker\JourneyTrackerLaravel\Exceptions\QueryFailed;
 use DateTimeInterface;
 use LogicException;
 
@@ -88,17 +91,26 @@ class QueryBuilder
 
     public function get(): QueryResponse
     {
-        /** @var array<string, int>|list<array<string, mixed>> $data */
-        $data = Http::journeyTracker()->post('/api/v1/query', $this->buildPayload())->json('data');
-
-        return new QueryResponse($data);
+        return $this->send($this->buildPayload());
     }
 
     /** @param array<string, mixed> $payload */
     public function raw(array $payload): QueryResponse
     {
-        /** @var array<string, int>|list<array<string, mixed>> $data */
-        $data = Http::journeyTracker()->post('/api/v1/query', $payload)->json('data');
+        return $this->send($payload);
+    }
+
+    /** @param array<string, mixed> $payload */
+    private function send(array $payload): QueryResponse
+    {
+        try {
+            /** @var array<string, int>|list<array<string, mixed>> $data */
+            $data = Http::journeyTracker()->throw()->post('/api/v1/query', $payload)->json('data');
+        } catch (RequestException $exception) {
+            throw QueryFailed::fromRequestException($exception);
+        } catch (ConnectionException $exception) {
+            throw QueryFailed::fromConnectionException($exception);
+        }
 
         return new QueryResponse($data);
     }

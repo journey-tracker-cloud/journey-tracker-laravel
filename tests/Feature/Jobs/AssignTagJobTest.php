@@ -49,12 +49,17 @@ it('reports blocked ingest when the platform has paused it', function (): void {
     Event::assertNotDispatched(JourneyTrackerFailed::class);
 });
 
-it('reports a failed tag with the status the platform returned', function (): void {
+it('reports a failed tag with the status the platform returned once its retries are used up', function (): void {
     Event::fake();
 
     Http::fake(['*' => Http::response('boom', 500)]);
 
-    new AssignTagJob(queuedTagData())->handle();
+    $job = new AssignTagJob(queuedTagData())->withFakeQueueInteractions();
+    $job->job->attempts = 5;
+
+    $job->handle();
+
+    $job->assertNotReleased();
 
     Event::assertDispatched(
         JourneyTrackerFailed::class,
@@ -66,12 +71,17 @@ it('reports a failed tag with the status the platform returned', function (): vo
     Event::assertNotDispatched(JourneyTrackerBlocked::class);
 });
 
-it('reports a failed tag with no status when the api is unreachable', function (): void {
+it('reports a failed tag with no status once its retries for an unreachable api are used up', function (): void {
     Event::fake();
 
     Http::fake(fn () => throw new ConnectionException('offline'));
 
-    new AssignTagJob(queuedTagData())->handle();
+    $job = new AssignTagJob(queuedTagData())->withFakeQueueInteractions();
+    $job->job->attempts = 5;
+
+    $job->handle();
+
+    $job->assertNotReleased();
 
     Event::assertDispatched(
         JourneyTrackerFailed::class,
@@ -119,4 +129,58 @@ it('retries the tag for as long as the platform accepts its timestamp', function
     $this->travelTo('2026-12-14 12:00:00');
 
     expect(new AssignTagJob(queuedTagData())->retryUntil())->toEqual(now()->addDays(30));
+});
+
+it('puts the tag back on the queue after a server error', function (int $attempt, int $delay): void {
+    Event::fake();
+
+    Http::fake(['*' => Http::response('boom', 503)]);
+
+    $job = new AssignTagJob(queuedTagData())->withFakeQueueInteractions();
+    $job->job->attempts = $attempt;
+
+    $job->handle();
+
+    $job->assertReleased(delay: $delay);
+
+    Event::assertNothingDispatched();
+})->with([
+    'first attempt' => [1, 1],
+    'second attempt' => [2, 5],
+    'third attempt' => [3, 15],
+    'fourth attempt' => [4, 30],
+]);
+
+it('puts the tag back on the queue when the api is unreachable', function (int $attempt, int $delay): void {
+    Event::fake();
+
+    Http::fake(fn () => throw new ConnectionException('offline'));
+
+    $job = new AssignTagJob(queuedTagData())->withFakeQueueInteractions();
+    $job->job->attempts = $attempt;
+
+    $job->handle();
+
+    $job->assertReleased(delay: $delay);
+
+    Event::assertNothingDispatched();
+})->with([
+    'first attempt' => [1, 1],
+    'second attempt' => [2, 5],
+    'third attempt' => [3, 15],
+    'fourth attempt' => [4, 30],
+]);
+
+it('does not retry a tag the platform rejected as invalid', function (): void {
+    Event::fake();
+
+    Http::fake(['*' => Http::response(status: 422)]);
+
+    $job = new AssignTagJob(queuedTagData())->withFakeQueueInteractions();
+
+    $job->handle();
+
+    $job->assertNotReleased();
+
+    Event::assertDispatched(JourneyTrackerFailed::class, fn (JourneyTrackerFailed $event): bool => $event->status === 422);
 });

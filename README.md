@@ -92,18 +92,25 @@ navigation and would describe the request the script made rather than the page t
 
 ## Blocked and failed sends
 
-The queued jobs catch every failure, so your requests are never affected. The one they retry is a
-`429`: when you send faster than your API key's limit, for instance while a worker clears a backlog,
-the job goes back on the queue after the `Retry-After` we send and keeps trying for 30 days, the same
-window we accept timestamps for. Every other failure isn't retried. Instead, the job dispatches one
-of two events, both in `JourneyTracker\JourneyTrackerLaravel\Events`:
+The queued jobs catch every failure, so your requests are never affected. Two kinds of failure are
+retried:
+
+- A `429`: when you send faster than your API key's limit, for instance while a worker clears a
+  backlog, the job goes back on the queue after the `Retry-After` we send and keeps trying for 30
+  days, the same window we accept timestamps for.
+- A `5xx`, or a request that never gets a response: the job goes back on the queue and is tried again
+  after 1, 5, 15 and then 30 seconds. If the last try fails too, it's dropped.
+
+Any other failure isn't retried. When a send is given up on, the job dispatches one of two events,
+both in `JourneyTracker\JourneyTrackerLaravel\Events`:
 
 `JourneyTrackerBlocked` is dispatched for one thing only — your team has used all of its credits for
 the billing period and we've stopped accepting data until the period rolls over or you add more. It
 carries the `IngestType` that was turned away.
 
 `JourneyTrackerFailed` covers everything else except a `429`: an error status from us, or the request never getting
-there at all. It carries the `IngestType`, the HTTP status as `?int $status` (`null` when the request
+there at all. For a `5xx` or a request that never completes, it's dispatched once, after the retries
+are used up. It carries the `IngestType`, the HTTP status as `?int $status` (`null` when the request
 didn't complete — connection refused, timeout, DNS), and the `Throwable`.
 
 ```php
@@ -127,9 +134,11 @@ Event::listen(JourneyTrackerBlocked::class, function (JourneyTrackerBlocked $eve
 New kinds of data add a case here rather than another pair of events, so `match` on it with a
 default arm.
 
-A failure is usually transient, and a page view that fails is gone — nothing is held back or sent
-again later. This covers sending only: `JourneyTracker::query()` is a synchronous read that reports
-its errors from the call itself.
+Once a send is given up on, the page view, event or tag is gone and isn't sent again later. This
+covers sending only: `JourneyTracker::query()` is a synchronous read that isn't retried, and throws
+`JourneyTracker\JourneyTrackerLaravel\Exceptions\QueryFailed` when it fails. The exception carries the
+HTTP status as `?int $status` (`null` when no response came back) and the request id as
+`?string $requestId`.
 
 ## Usage
 

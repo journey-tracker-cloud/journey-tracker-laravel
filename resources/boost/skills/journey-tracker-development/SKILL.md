@@ -279,13 +279,16 @@ Guard against SSR, and swallow failures — analytics must never break a page.
 
 The queued jobs never throw. A `429` (the API key's rate limit) releases the job back onto the queue
 after the response's `Retry-After`, and `retryUntil()` keeps it retrying for 30 days, matching how far
-back the platform accepts timestamps. Any other failed send is swallowed and the data is gone. They
-dispatch two events so the application can notice:
+back the platform accepts timestamps. A `5xx` or a `ConnectionException` releases the job after 1, 5,
+15 and then 30 seconds, counted from the job's attempts (so earlier `429` releases use some of them
+up), and is dropped when the last try fails. Any other failed send is swallowed straight away, and the
+data is gone. They dispatch two events so the application can notice:
 
 - `Events\JourneyTrackerBlocked` — the team has used all of its credits and the platform has paused
   ingest. Carries `IngestType $type`.
-- `Events\JourneyTrackerFailed` — any other error status except `429`, or the request never completing. Carries
-  `IngestType $type`, `?int $status` (`null` when there was no response) and `Throwable $exception`.
+- `Events\JourneyTrackerFailed` — any other error status except `429`, or the request never completing. For a `5xx`
+  or a `ConnectionException` it fires once, after the last retry. Carries `IngestType $type`,
+  `?int $status` (`null` when there was no response) and `Throwable $exception`.
 
 Listen for them like any other event. Neither is dispatched when a send succeeds, and reads through
 `JourneyTracker::query()` report their own errors rather than using these.
@@ -368,8 +371,16 @@ Filters can also be chained straight onto the builder, in which case they attach
 recent** `count()`. Prefer the closure form above — it makes the association explicit and cannot be
 misordered.
 
-`get()` throws on an alias the query did not carry, and on **any** alias when `daily()` was used —
-there is no single number to return. `all()` is the reader for a daily result.
+`get()` (and property access) throws a `LogicException` on an alias the query did not carry, naming
+the aliases it does carry, and on **any** alias when `daily()` was used — there is no single number to
+return. `all()` is the reader for a daily result.
+
+A failed query is not retried. `get()` and `raw()` throw `Exceptions\QueryFailed` for any error
+status or a request that never completes. It carries `?int $status` (`null` when there was no
+response), `?string $requestId` (from the `X-Journey-Tracker-Request-Id` header, `null` when the
+request failed before the platform logged it) and the original `RequestException` or
+`ConnectionException` as `getPrevious()`. Run queries from scheduled jobs and catch `QueryFailed`
+there; never default a failed query to zero.
 
 Calling `withEvent()` or `withPage()` on the builder before any `count()` throws a `LogicException`.
 

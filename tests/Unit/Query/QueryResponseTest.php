@@ -33,10 +33,18 @@ it('returns daily breakdown via all() as date-keyed rows', function (): void {
     expect($response->all())->toBe($daily);
 });
 
-it('blows up when asked for an alias it does not carry', function (): void {
-    $response = new QueryResponse(['signups' => 42]);
+it('names the counts it does carry when asked for one it does not', function (): void {
+    $response = new QueryResponse(['page_views' => 42, 'signups' => 7]);
 
-    expect(fn (): int => $response->get('typo'))->toThrow(ErrorException::class);
+    expect(fn (): int => $response->get('views'))
+        ->toThrow(LogicException::class, 'This query has no count named [views]. It has: page_views, signups.');
+});
+
+it('names the counts it does carry when an unknown one is read as a property', function (): void {
+    $response = new QueryResponse(['signups' => 7]);
+
+    expect(fn (): int => $response->views)
+        ->toThrow(LogicException::class, 'This query has no count named [views]. It has: signups.');
 });
 
 it('blows up when an alias is read off a daily response', function (): void {
@@ -44,7 +52,8 @@ it('blows up when an alias is read off a daily response', function (): void {
         ['date' => '2024-01-01', 'signups' => 5],
     ]);
 
-    expect(fn (): int => $response->get('signups'))->toThrow(ErrorException::class);
+    expect(fn (): int => $response->get('signups'))
+        ->toThrow(LogicException::class, "get() can't read a daily result, use all() to read each day's row.");
 });
 
 it('still exposes daily rows through all()', function (): void {

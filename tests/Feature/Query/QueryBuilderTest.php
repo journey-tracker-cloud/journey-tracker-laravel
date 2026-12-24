@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use JourneyTracker\JourneyTrackerLaravel\Enums\EventType;
+use JourneyTracker\JourneyTrackerLaravel\Exceptions\QueryFailed;
 use JourneyTracker\JourneyTrackerLaravel\Facades\JourneyTracker;
 use JourneyTracker\JourneyTrackerLaravel\Query\EventFilter;
 use JourneyTracker\JourneyTrackerLaravel\Query\PageFilter;
@@ -419,3 +422,91 @@ it('blows up when a filter is added before any count', function (string $method)
     expect(fn (): QueryBuilder => $builder->{$method}(fn (object $filter): object => $filter))
         ->toThrow(LogicException::class, 'Add a count() to the query before filtering it with withEvent() or withPage().');
 })->with(['withEvent', 'withPage']);
+
+describe('failed queries', function (): void {
+    it('throws a query failed exception carrying the status and request id of a server error', function (): void {
+        Http::fake(['*' => Http::response(['message' => 'Server Error'], 500, ['X-Journey-Tracker-Request-Id' => '019abc'])]);
+
+        try {
+            new QueryBuilder()->count('signups')->get();
+
+            test()->fail('The query did not throw.');
+        } catch (QueryFailed $queryFailed) {
+            expect($queryFailed)
+                ->status->toBe(500)
+                ->requestId->toBe('019abc')
+                ->getMessage()->toBe('Journey Tracker query failed with HTTP 500 (request 019abc): Server Error')
+                ->getPrevious()->toBeInstanceOf(RequestException::class);
+        }
+    });
+
+    it('leaves the request id empty when the platform failed before it could assign one', function (): void {
+        Http::fake(['*' => Http::response(status: 500)]);
+
+        try {
+            new QueryBuilder()->count('signups')->get();
+
+            test()->fail('The query did not throw.');
+        } catch (QueryFailed $queryFailed) {
+            expect($queryFailed)
+                ->status->toBe(500)
+                ->requestId->toBeNull()
+                ->getMessage()->toBe('Journey Tracker query failed with HTTP 500');
+        }
+    });
+
+    it('puts the validation errors the platform returned in the message', function (): void {
+        Http::fake(['*' => Http::response([
+            'message' => 'The data.0.has.events.0.name field is required. (and 1 more error)',
+            'errors' => [
+                'data.0.has.events.0.name' => ['The data.0.has.events.0.name field is required.'],
+                'from' => ['The from field must be a valid date.'],
+            ],
+        ], 422, ['X-Journey-Tracker-Request-Id' => '019def'])]);
+
+        expect(fn (): QueryResponse => new QueryBuilder()->count('signups')->get())->toThrow(
+            QueryFailed::class,
+            'Journey Tracker query failed with HTTP 422 (request 019def): The data.0.has.events.0.name field is required. The from field must be a valid date.',
+        );
+    });
+
+    it('puts the reason a plan cannot query in the message', function (): void {
+        Http::fake(['*' => Http::response(['message' => 'Your plan does not include queries.'], 403)]);
+
+        expect(fn (): QueryResponse => new QueryBuilder()->count('signups')->get())->toThrow(
+            QueryFailed::class,
+            'Journey Tracker query failed with HTTP 403: Your plan does not include queries.',
+        );
+    });
+
+    it('throws a query failed exception with no status when the platform cannot be reached', function (): void {
+        Http::fake(fn () => throw new ConnectionException('Connection refused'));
+
+        try {
+            new QueryBuilder()->count('signups')->get();
+
+            test()->fail('The query did not throw.');
+        } catch (QueryFailed $queryFailed) {
+            expect($queryFailed)
+                ->status->toBeNull()
+                ->requestId->toBeNull()
+                ->getMessage()->toBe('Journey Tracker query failed: no response from the platform (Connection refused)')
+                ->getPrevious()->toBeInstanceOf(ConnectionException::class);
+        }
+    });
+
+    it('throws a query failed exception from a raw query too', function (): void {
+        Http::fake(['*' => Http::response(status: 503)]);
+
+        expect(fn (): QueryResponse => new QueryBuilder()->raw(['type' => 'count', 'data' => []]))
+            ->toThrow(QueryFailed::class, 'Journey Tracker query failed with HTTP 503');
+    });
+
+    it('asks the platform once and does not retry a failed query', function (): void {
+        Http::fake(['*' => Http::response(status: 500)]);
+
+        rescue(fn (): QueryResponse => new QueryBuilder()->count('signups')->get(), report: false);
+
+        Http::assertSentCount(1);
+    });
+});

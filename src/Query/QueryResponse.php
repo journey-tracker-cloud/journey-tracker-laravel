@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace JourneyTracker\JourneyTrackerLaravel\Query;
 
+use LogicException;
+
 final readonly class QueryResponse
 {
     /**
@@ -15,6 +17,14 @@ final readonly class QueryResponse
 
     public function get(string $alias): int
     {
+        throw_if(array_is_list($this->data), new LogicException("get() can't read a daily result, use all() to read each day's row."));
+
+        throw_unless(array_key_exists($alias, $this->data), new LogicException(sprintf(
+            'This query has no count named [%s]. It has: %s.',
+            $alias,
+            implode(', ', array_keys($this->data)),
+        )));
+
         /** @var int */
         return $this->data[$alias];
     }
