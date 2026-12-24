@@ -184,3 +184,21 @@ it('does not retry a tag the platform rejected as invalid', function (): void {
 
     Event::assertDispatched(JourneyTrackerFailed::class, fn (JourneyTrackerFailed $event): bool => $event->status === 422);
 });
+
+it('reports a failed tag straight away when sending it fails for a reason other than the connection', function (): void {
+    Event::fake();
+
+    Http::fake(fn () => throw new RuntimeException('unexpected'));
+
+    $job = new AssignTagJob(queuedTagData())->withFakeQueueInteractions();
+
+    $job->handle();
+
+    $job->assertNotReleased();
+
+    Event::assertDispatched(
+        JourneyTrackerFailed::class,
+        fn (JourneyTrackerFailed $event): bool => $event->status === null
+            && $event->exception instanceof RuntimeException,
+    );
+});

@@ -230,3 +230,21 @@ it('does not retry a page view the platform rejected as invalid', function (): v
 
     Event::assertDispatched(JourneyTrackerFailed::class, fn (JourneyTrackerFailed $event): bool => $event->status === 422);
 });
+
+it('reports a failed page view straight away when sending it fails for a reason other than the connection', function (): void {
+    Event::fake();
+
+    Http::fake(fn () => throw new RuntimeException('unexpected'));
+
+    $job = new LogPageViewJob(queuedPageViewData())->withFakeQueueInteractions();
+
+    app()->call($job->handle(...));
+
+    $job->assertNotReleased();
+
+    Event::assertDispatched(
+        JourneyTrackerFailed::class,
+        fn (JourneyTrackerFailed $event): bool => $event->status === null
+            && $event->exception instanceof RuntimeException,
+    );
+});
